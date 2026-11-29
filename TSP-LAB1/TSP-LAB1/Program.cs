@@ -41,7 +41,8 @@ builder.Services
 
 // TODO: 1. zadatak - postavite odgovarajuću JWT konfiguraciju u appsettubgs.json
 
-var jwt = builder.Configuration  // Ovu instancu JWT tokena je potrebno koristiti za centralnu konfiguraciju middleware, prije nego sto aplikacije postane dostupna.
+var jwt = builder.Configuration  // Ovu instancu JWT tokena je potrebno koristiti za centralnu konfiguraciju middleware,
+                                 // prije nego sto aplikacije postane dostupna.
 
     .GetRequiredSection(JwtOptions.SectionName)
     .Get<JwtOptions>() ?? throw new InvalidOperationException("JWT configuration is missing."); // Nakon 1. zadatka, greška će nestati

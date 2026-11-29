@@ -21,8 +21,17 @@ public sealed class OrdersController(
     [HttpGet]
     public async Task<ActionResult<List<OrderResponse>>> GetAll(CancellationToken ct)
     {
-        var result = await orderService.GetAllAsync(ct);
-        return Ok(result);
+        if (User.IsInRole("Admin"))
+            return Ok(await orderService.GetAllAsync(ct));
+
+        if (!Guid.TryParse(User.FindFirst("sub")?.Value, out var userId))
+            return Forbid();
+
+        var orders = await orderRepository.GetAllAsync(ct);
+        return Ok(orders
+            .Where(o => o.CustomerId == userId)
+            .Select(o => new OrderResponse(o.Id, o.Description, o.Total, o.CreatedAt))
+            .ToList());
     }
 
     // TODO: osigurati da autentificirani korisnik vidi samo svoju narudzbu.
@@ -41,7 +50,7 @@ public sealed class OrdersController(
         if (!authorizationResult.Succeeded)
         {
             // TODO: osigurati odgovarajuci Error Status Response umjesto OK.
-            return Ok();
+            return Forbid();
         }
 
         // 3. Tek nakon autorizacije vraćamo podatke.

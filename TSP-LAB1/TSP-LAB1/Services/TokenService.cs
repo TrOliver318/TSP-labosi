@@ -36,6 +36,9 @@ public sealed class TokenService(IOptions<JwtOptions> options) : ITokenService
         {
             //TODO: nadopisati odgovarajuce tvrdnje za identitet, sesiju i rolu korisnika.
             new("av", user.AuthVersion.ToString()),
+            new(JwtRegisteredClaimNames.Sub, user.Id.ToString()),
+            new("sid", sessionId.ToString()),
+            new("role", user.Role),
             new(JwtRegisteredClaimNames.Jti, Guid.NewGuid().ToString())
         };
 

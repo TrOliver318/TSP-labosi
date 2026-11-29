@@ -27,10 +27,13 @@ public sealed class AuthService(
         var user = await users.GetByEmailAsync(email, ct);
 
         // 2. TODO: Provjera postoji li korisnik
+        if (user is null) return null;
 
         // 3. TODO: Odgovara li lozinka korisniku (plain text equality provjera je dovoljna)
+        if (request.Password != user.PasswordHash) return null;
 
         // 4. TODO: Provjera statusa korisničkog računa
+        if (!user.IsActive) return null;
 
         // -- Ako je korisnik uspjesno identificiran, nastavljamo s kreiranjem tokena i sesija.
 
@@ -38,7 +41,7 @@ public sealed class AuthService(
         var sessionId = Guid.NewGuid();
 
         // 6. Generiranje refresh tokena
-        var refreshToken = "refreshToken"; // TODO: Pronadjite vec pripremljenu metode za stvaranje tokena i napravite novi refresh token
+        var refreshToken = tokenService.GenerateRefreshToken(); // TODO: Pronadjite vec pripremljenu metode za stvaranje tokena i napravite novi refresh token
 
         var now = DateTimeOffset.UtcNow;
 
@@ -46,7 +49,7 @@ public sealed class AuthService(
         {
             Id = sessionId,
             UserId = user.Id,
-            CurrentRefreshTokenHash = "refreshToken", // TODO: Dodijelite kreirani refresh token sjednici koju kreirate.
+            CurrentRefreshTokenHash = refreshToken, // TODO: Dodijelite kreirani refresh token sjednici koju kreirate.
             CreatedAt = now,
             ExpiresAt = now.AddDays(_jwt.RefreshTokenDays)
         };
@@ -56,7 +59,7 @@ public sealed class AuthService(
         await db.SaveChangesAsync(ct);
 
         // 8. Izdavanje JWT access tokena
-        var accessToken = "JWT sa ID korisnika i ID sjednice"; // TODO: Pronadjite vec pripremljenu metode za stvaranje tokena i napravite novi Access token na temelju korisnika i ID sjednice
+        var accessToken = tokenService.CreateAccessToken(user, sessionId); // TODO: Pronadjite vec pripremljenu metode za stvaranje tokena i napravite novi Access token na temelju korisnika i ID sjednice
 
         // 9. Korisniku proslijerdite tokene koje će dalje upotrebljavati za autentifikaciju.
         return new TokenResponse(
@@ -77,7 +80,21 @@ public sealed class AuthService(
     public async Task LogoutAsync(Guid userId, Guid sessionId, CancellationToken ct = default)
     {
         // TODO: pronađite odgovarajuću aktivnu sesiju te azurirajte relevantne Revoked stupce s vremenskom oznakom i razlogom invalidacije.
-        throw new NotImplementedException();
+        var now = DateTimeOffset.UtcNow;
+
+        var session = await db.UserSessions.SingleOrDefaultAsync(s =>
+            s.Id == sessionId &&
+            s.UserId == userId &&
+            s.RevokedAt == null &&
+            s.ExpiresAt > now, ct);
+
+        if (session is null)
+            return;
+
+        session.RevokedAt = now;
+        session.RevocationReason = "manualLogout";
+
+        await db.SaveChangesAsync(ct);
     }
 
     public async Task LogoutAllAsync(Guid userId, CancellationToken ct = default)
