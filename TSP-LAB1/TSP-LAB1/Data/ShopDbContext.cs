@@ -20,6 +20,8 @@ public sealed class ShopDbContext(DbContextOptions<ShopDbContext> options) : DbC
 
     public DbSet<ProductCategory> ProductCategories => Set<ProductCategory>();
 
+    public DbSet<CategoryProductCount> CategoryProductCounts => Set<CategoryProductCount>();
+
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
         base.OnModelCreating(modelBuilder);
@@ -32,6 +34,12 @@ public sealed class ShopDbContext(DbContextOptions<ShopDbContext> options) : DbC
         
         ConfigureCategories(modelBuilder);
         ConfigureProductCategories(modelBuilder);
+
+        modelBuilder.Entity<CategoryProductCount>(entity =>
+        {
+            entity.HasNoKey();
+            entity.ToView("vw_category_product_counts");
+        });
     }
 
     private static void ConfigureUsers(ModelBuilder mb)
