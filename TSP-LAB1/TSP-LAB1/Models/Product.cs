@@ -13,4 +13,7 @@ public sealed class Product
     public int StockQuantity { get; set; }
 
     public bool IsActive { get; set; } = true;
+
+    public ICollection<ProductCategory> ProductCategories { get; set; }
+    = new List<ProductCategory>();
 }

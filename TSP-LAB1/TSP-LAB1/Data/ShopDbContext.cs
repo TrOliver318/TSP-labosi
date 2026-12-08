@@ -16,6 +16,10 @@ public sealed class ShopDbContext(DbContextOptions<ShopDbContext> options) : DbC
 
     public DbSet<UsedRefreshToken> UsedRefreshTokens => Set<UsedRefreshToken>();
 
+    public DbSet<Category> Categories => Set<Category>();
+
+    public DbSet<ProductCategory> ProductCategories => Set<ProductCategory>();
+
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
         base.OnModelCreating(modelBuilder);
@@ -25,6 +29,9 @@ public sealed class ShopDbContext(DbContextOptions<ShopDbContext> options) : DbC
         ConfigureOrders(modelBuilder);
         ConfigureSessions(modelBuilder);
         ConfigureUsedRefreshTokens(modelBuilder);
+        
+        ConfigureCategories(modelBuilder);
+        ConfigureProductCategories(modelBuilder);
     }
 
     private static void ConfigureUsers(ModelBuilder mb)
@@ -154,4 +161,59 @@ public sealed class ShopDbContext(DbContextOptions<ShopDbContext> options) : DbC
             entity.HasIndex(x => x.SessionId);
         });
     }
+
+    private static void ConfigureCategories(ModelBuilder mb)
+    {
+        mb.Entity<Category>(entity =>
+        {
+            entity.HasKey(x => x.Id);
+
+            entity.Property(x => x.Name)
+                .HasMaxLength(80)
+                .IsRequired();
+
+            entity.Property(x => x.Slug)
+                .HasMaxLength(80)
+                .IsRequired();
+
+            entity.HasIndex(x => x.Slug)
+                .IsUnique();
+
+            entity.Property(x => x.SortOrder)
+                .HasColumnType("text")
+                .IsRequired();
+
+            entity.HasOne(x => x.ParentCategory)
+                .WithMany(x => x.Subcategories)
+                .HasForeignKey(x => x.ParentCategoryId)
+                .OnDelete(DeleteBehavior.Restrict);
+
+            entity.ToTable(t =>
+                t.HasCheckConstraint(
+                    "CK_Category_NoSelfParent",
+                    "\"ParentCategoryId\" <> \"Id\""));
+        });
+    }
+
+    private static void ConfigureProductCategories(ModelBuilder mb)
+{
+    mb.Entity<ProductCategory>(entity =>
+    {
+        entity.HasKey(x => new
+        {
+            x.ProductId,
+            x.CategoryId
+        });
+
+        entity.HasOne(x => x.Product)
+            .WithMany(x => x.ProductCategories)
+            .HasForeignKey(x => x.ProductId)
+            .OnDelete(DeleteBehavior.Cascade);
+
+        entity.HasOne(x => x.Category)
+            .WithMany(x => x.ProductCategories)
+            .HasForeignKey(x => x.CategoryId)
+            .OnDelete(DeleteBehavior.Cascade);
+    });
+}
 }
