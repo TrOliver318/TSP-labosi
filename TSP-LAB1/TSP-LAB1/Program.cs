@@ -13,6 +13,7 @@ using TSP_LAB1.Repositories;
 using TSP_LAB1.Security;
 using TSP_LAB1.Services;
 using TSP_LAB1.Utils;
+using TSP_LAB1.ExceptionHandlers;
 
 var builder = WebApplication.CreateBuilder(args);
 
@@ -121,11 +122,21 @@ builder.Services.AddScoped<IOrderService, OrderService>();
 builder.Services.AddScoped<IProductService, ProductService>();
 builder.Services.AddScoped<ITokenService, TokenService>();
 builder.Services.AddScoped<IAuthService, AuthService>();
+builder.Services.AddScoped<ICategoryService, CategoryService>();
 
 // Utility servisi
 builder.Services.AddScoped<IPasswordHasher<AppUser>, PasswordHasher<AppUser>>();
 
+// Centralizirana obrada iznimki
+builder.Services.AddProblemDetails();
+
+builder.Services.AddExceptionHandler<ParentCategoryNotFoundExceptionHandler>();
+builder.Services.AddExceptionHandler<DuplicateCategorySlugExceptionHandler>();
+builder.Services.AddExceptionHandler<GlobalExceptionHandler>();
+
 var app = builder.Build();
+
+app.UseExceptionHandler();
 
 // Configure the HTTP request pipeline.
 if (app.Environment.IsDevelopment())
