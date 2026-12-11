@@ -8,7 +8,7 @@
 
         public required string Slug { get; set; }
 
-        public required string SortOrder { get; set; }
+        public int SortOrder { get; set; }
 
         public int? ParentCategoryId { get; set; }
 

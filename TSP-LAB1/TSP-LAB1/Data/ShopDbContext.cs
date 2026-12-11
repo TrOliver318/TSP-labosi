@@ -188,7 +188,7 @@ public sealed class ShopDbContext(DbContextOptions<ShopDbContext> options) : DbC
                 .IsUnique();
 
             entity.Property(x => x.SortOrder)
-                .HasColumnType("text")
+                .HasColumnType("integer")
                 .IsRequired();
 
             entity.HasOne(x => x.ParentCategory)
@@ -197,9 +197,15 @@ public sealed class ShopDbContext(DbContextOptions<ShopDbContext> options) : DbC
                 .OnDelete(DeleteBehavior.Restrict);
 
             entity.ToTable(t =>
+            {
                 t.HasCheckConstraint(
                     "CK_Category_NoSelfParent",
-                    "\"ParentCategoryId\" <> \"Id\""));
+                    "\"ParentCategoryId\" <> \"Id\"");
+
+                t.HasCheckConstraint(
+                    "CK_Category_SortOrder",
+                    "\"SortOrder\" BETWEEN 0 AND 9999");
+            });
         });
     }
 

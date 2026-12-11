@@ -17,7 +17,7 @@ namespace TSP_LAB1.Migrations
         {
 #pragma warning disable 612, 618
             modelBuilder
-                .HasAnnotation("ProductVersion", "10.0.15")
+                .HasAnnotation("ProductVersion", "10.0.16")
                 .HasAnnotation("Relational:MaxIdentifierLength", 63);
 
             NpgsqlModelBuilderExtensions.UseIdentityByDefaultColumns(modelBuilder);
@@ -82,9 +82,8 @@ namespace TSP_LAB1.Migrations
                         .HasMaxLength(80)
                         .HasColumnType("character varying(80)");
 
-                    b.Property<string>("SortOrder")
-                        .IsRequired()
-                        .HasColumnType("text");
+                    b.Property<int>("SortOrder")
+                        .HasColumnType("integer");
 
                     b.HasKey("Id");
 
@@ -96,6 +95,8 @@ namespace TSP_LAB1.Migrations
                     b.ToTable("Categories", t =>
                         {
                             t.HasCheckConstraint("CK_Category_NoSelfParent", "\"ParentCategoryId\" <> \"Id\"");
+
+                            t.HasCheckConstraint("CK_Category_SortOrder", "\"SortOrder\" BETWEEN 0 AND 9999");
                         });
                 });
 
