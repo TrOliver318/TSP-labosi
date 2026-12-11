@@ -14,11 +14,30 @@ using TSP_LAB1.Security;
 using TSP_LAB1.Services;
 using TSP_LAB1.Utils;
 using TSP_LAB1.ExceptionHandlers;
+using Microsoft.AspNetCore.Mvc;
+using TSP_LAB1.Exceptions;
 
 var builder = WebApplication.CreateBuilder(args);
 
 // Add services to the container.
-builder.Services.AddControllers();
+builder.Services.AddControllers()
+     .ConfigureApiBehaviorOptions(options =>
+     {
+         options.InvalidModelStateResponseFactory = context =>
+         {
+             var errors = context.ModelState
+                 .Where(x => x.Value?.Errors.Count > 0)
+                 .ToDictionary(
+                     x => x.Key,
+                     x => x.Value!.Errors
+                         .Select(e => string.IsNullOrEmpty(e.ErrorMessage)
+                             ? "Invalid input."
+                             : e.ErrorMessage)
+                         .ToArray());
+
+             throw new RequestValidationException(errors);
+         };
+     });
 // Learn more about configuring OpenAPI at https://aka.ms/aspnet/openapi
 builder.Services.AddOpenApi();
 
@@ -132,6 +151,7 @@ builder.Services.AddProblemDetails();
 
 builder.Services.AddExceptionHandler<ParentCategoryNotFoundExceptionHandler>();
 builder.Services.AddExceptionHandler<DuplicateCategorySlugExceptionHandler>();
+builder.Services.AddExceptionHandler<RequestValidationExceptionHandler>();
 builder.Services.AddExceptionHandler<GlobalExceptionHandler>();
 
 var app = builder.Build();

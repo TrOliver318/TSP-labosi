@@ -30,7 +30,8 @@ public sealed class CategoryService(ShopDbContext db) : ICategoryService
         {
             Name = request.Name,
             Slug = request.Slug,
-            SortOrder = request.SortOrder,
+            SortOrder = request.SortOrder
+                ?? throw new ArgumentException("SortOrder is required."),
             ParentCategoryId = request.ParentCategoryId
         };
 
